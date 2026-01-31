@@ -1,0 +1,84 @@
+
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum ClientSource {
+  WEBSITE
+  REFERRAL
+  SOCIAL_MEDIA
+  OTHER
+}
+
+enum FollowUpStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String   // Store hashed passwords (e.g., using bcrypt)
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clients Client[]
+
+  @@index([email])  // For fast login lookups
+  @@map("users")
+}
+
+model Client {
+  id        String       @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  company   String?
+  notes     String?
+  status    ClientStatus @default(ACTIVE)
+  source    ClientSource @default(OTHER)
+  userId    String
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  followUps FollowUp[]
+
+  @@index([userId])  // For filtering clients by user
+  @@index([email])   // For searching clients by email
+  @@index([status])  // For filtering by status
+  @@map("clients")
+}
+
+model FollowUp {
+  id        String         @id @default(cuid())
+  clientId  String
+  date      DateTime
+  notes     String
+  status    FollowUpStatus @default(PENDING)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])  // For efficient follow-up queries per client
+  @@index([date])      // For sorting/filtering by date
+  @@index([status])    // For filtering by status
+  @@map("follow_ups")
+}
+

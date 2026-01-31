@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: crm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_DB: crm_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: .
+    container_name: crm-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres:5432/crm_db?schema=public
+      - JWT_SECRET=your-secret-key-here
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+    volumes:
+      - ../crm-backend:/app
+      - /app/node_modules
+
+volumes:
+  postgres_data:
